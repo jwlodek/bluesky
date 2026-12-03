@@ -1237,6 +1237,85 @@ Publisher / RemoteDispatcher API
 .. autoclass:: bluesky.callbacks.zmq.RemoteDispatcher
 
 
+.. _redis_callback:
+
+Subscriptions in Separate Processes or Hosts with Redis
+-------------------------------------------------------
+
+As an alternative to 0MQ, documents can be sent through a `Redis
+<https://redis.io>`_ server. No separate proxy is required: the Redis server
+itself plays that role. This requires the ``redis`` Python package
+(``pip install bluesky[redis]``).
+
+Documents are appended to a `Redis Stream <https://redis.io/docs/latest/develop/data-types/streams/>`_.
+Every entry is given a monotonically increasing ID by the server, so clients
+receive documents strictly in the order they were published, with no gaps
+between reads. Because the stream is persisted, a client may also replay it
+from the beginning (``start_id="0"``) or resume from the ``last_id`` of a
+previous dispatcher.
+
+By default the stream is never trimmed. ``RedisPublisher`` offers several ways
+to bound its size:
+
+- ``keep_runs=N``: when a run finishes, trim everything older than the most
+  recent ``N`` completed runs. Runs are removed whole, and runs still in
+  progress are never trimmed.
+- ``max_age=seconds``: drop entries older than ``seconds`` as new documents are
+  published. This also cleans up runs that never finished, so it is a useful
+  fallback alongside ``keep_runs``.
+- ``maxlen=N``: keep roughly the last ``N`` documents, regardless of runs.
+  Cannot be combined with ``max_age``.
+
+.. code-block:: python
+
+    RedisPublisher("redis://localhost:6379", keep_runs=10, max_age=24 * 3600)
+
+Dispatchers that fall behind the trimmed point skip the removed documents.
+
+On the machine/process where you want to collect data:
+
+.. code-block:: python
+
+    from bluesky import RunEngine
+    from bluesky.callbacks.redis import RedisPublisher
+
+    RE = RunEngine({})
+    RE.subscribe(RedisPublisher("redis://localhost:6379", stream="bluesky:documents"))
+
+In another process or on another machine:
+
+.. code-block:: python
+
+    from bluesky.callbacks.redis import RedisRemoteDispatcher
+
+    d = RedisRemoteDispatcher("redis://localhost:6379", stream="bluesky:documents")
+    d.subscribe(print)
+    d.start()  # blocks until d.stop() is called (e.g. from another thread)
+
+To use a Redis logical database other than 0, pass ``db=N`` or include it in
+the URL (e.g. ``"redis://localhost:6379/2"``).
+
+To connect over SSL/TLS, use a ``rediss://`` URL (or pass ``ssl=True``). Any
+extra keyword arguments are forwarded to ``redis.Redis.from_url``, so
+certificates and credentials can be supplied the same way for both classes:
+
+.. code-block:: python
+
+    publisher = RedisPublisher(
+        "rediss://redis.example.com:6380",
+        ssl_ca_certs="/path/to/ca.crt",
+        ssl_certfile="/path/to/client.crt",  # only needed for mutual TLS
+        ssl_keyfile="/path/to/client.key",
+        password="...",
+    )
+
+RedisPublisher / RedisRemoteDispatcher API
+++++++++++++++++++++++++++++++++++++++++++
+.. autoclass:: bluesky.callbacks.redis.RedisPublisher
+.. autoclass:: bluesky.callbacks.redis.RedisRemoteDispatcher
+   :members: start, stop, poll
+
+
 Secondary Event Stream
 ----------------------
 For certain applications, it may desirable to interpret event documents as

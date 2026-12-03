@@ -71,6 +71,7 @@ dev = [
     "pytest-xdist>=3.8.0",
     "pyyaml",
     "pyzmq",
+    "redis",
     "requests",
     "ruff",
     "scikit-image",
@@ -97,6 +98,7 @@ dev = [
 ]
 ipython = ["ipython"]
 zmq = ["pyzmq"]
+redis = ["redis"]
 common = ["ophyd", "databroker"]
 tools = ["doct", "lmfit", "tifffile", "historydict"]
 streamz = ["streamz"]
@@ -104,7 +106,7 @@ plotting = ["matplotlib"]
 cmd = ["colorama"]
 olog = ["jinja2"]
 old_persistentdict = ["zict<3"]
-all = ["bluesky[dev,ipython,zmq,common,tools,streamz,plotting,cmd,olog]"]
+all = ["bluesky[dev,ipython,zmq,redis,common,tools,streamz,plotting,cmd,olog]"]
 
 [project.scripts]
 bluesky-0MQ-proxy = "bluesky.commandline.zmq_proxy:main"

@@ -8,6 +8,12 @@ Unreleased
 Added
 -----
 
+- ``bluesky.callbacks.redis.RedisPublisher`` publishes documents from a
+  RunEngine to a Redis stream, and ``bluesky.callbacks.redis.RedisRemoteDispatcher``
+  receives them, in-order, in another process.  SSL/TLS is supported via
+  ``rediss://`` URLs or ``ssl=True``.  The stream can be trimmed by number of
+  runs (``keep_runs``), entry age (``max_age``) or length (``maxlen``).  Install with
+  ``pip install bluesky[redis]``.
 - Suspenders accept signals implementing ``bluesky.protocols.Subscribable``,
   such as ophyd-async signals, as well as ophyd ones.  ``install`` picks the
   subscription style from the signal.  For a ``Subscribable`` it subscribes,
